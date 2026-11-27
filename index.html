@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>عرض نموذج OBJ مع MTL - خلفية سوداء متجاوبة</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #000000; /* خلفية سوداء */
+        }
+        #canvas-container {
+            width: 100vw;
+            height: 100vh;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div id="canvas-container"></div>
+
+    <script type="importmap">
+        {
+            "imports": {
+                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+            }
+        }
+    </script>
+
+    <script type="module">
+        import * as THREE from 'three';
+        import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
+        import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
+        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+        // 1. المشهد الأساسي
+        const container = document.getElementById('canvas-container');
+        const scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x000000); // خلفية سوداء
+
+        // 2. الكاميرا
+        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
+        camera.position.set(0, 0, 5);
+
+        // 3. المُصيّر
+        const renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(container.clientWidth, container.clientHeight);
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+        container.appendChild(renderer.domElement);
+
+        // 4. التحكم
+        const controls = new OrbitControls(camera, renderer.domElement);
+        controls.enableDamping = true;
+        controls.dampingFactor = 0.05;
+
+        // 5. الإضاءة (ضرورية جدًا مع الخلفية السوداء)
+        scene.add(new THREE.AmbientLight(0xffffff, 0.7));
+        const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.2);
+        dirLight1.position.set(5, 10, 7);
+        scene.add(dirLight1);
+        const dirLight2 = new THREE.DirectionalLight(0xffffff, 0.8);
+        dirLight2.position.set(-5, -5, -7);
+        scene.add(dirLight2);
+
+        // 6. تحميل النموذج gg.obj مع مواد gg.mtl
+        let model = null;
+        const objLoader = new OBJLoader();
+        const mtlLoader = new MTLLoader();
+
+        // تحميل ملف MTL أولاً، ثم تعيين المواد على OBJ
+        mtlLoader.load(
+            './gg.mtl',
+            (materials) => {
+                materials.preload();
+                objLoader.setMaterials(materials);
+                objLoader.load(
+                    './gg.obj',
+                    (object) => {
+                        model = object;
+                        scene.add(model);
+                        fitModelToView();
+                    },
+                    undefined,
+                    onLoadError
+                );
+            },
+            undefined,
+            onLoadError
+        );
+
+        function onLoadError(error) {
+            console.error('فشل تحميل النموذج أو المواد:', error);
+            // نموذج بديل للتأكد من صحة المشهد
+            const box = new THREE.Mesh(
+                new THREE.BoxGeometry(1, 1, 1),
+                new THREE.MeshStandardMaterial({ color: 0x00aaff })
+            );
+            model = box;
+            scene.add(model);
+            fitModelToView();
+        }
+
+        // --- الوظيفة الأساسية: تكييف النموذج مع الشاشة ---
+        function fitModelToView() {
+            if (!model) return;
+
+            const box = new THREE.Box3().setFromObject(model);
+            const size = box.getSize(new THREE.Vector3());
+            const center = box.getCenter(new THREE.Vector3());
+
+            // نقل النموذج إلى مركز نقطة الأصل
+            model.position.sub(center);
+
+            // نسبة العرض إلى الارتفاع للشاشة
+            const windowAspect = container.clientWidth / container.clientHeight;
+            const modelAspect = size.x / size.y;
+
+            // حساب معامل التكبير
+            let scaleFactor;
+            if (windowAspect > modelAspect) {
+                scaleFactor = size.y > 0 ? 1.5 / size.y : 1;
+            } else {
+                scaleFactor = size.x > 0 ? 1.5 / size.x : 1;
+            }
+
+            model.scale.setScalar(scaleFactor);
+
+            camera.position.set(0, 0, 3);
+            controls.target.set(0, 0, 0);
+            controls.update();
+        }
+
+        // --- الاستماع لتغيير حجم النافذة ---
+        window.addEventListener('resize', () => {
+            const width = container.clientWidth;
+            const height = container.clientHeight;
+
+            camera.aspect = width / height;
+            camera.updateProjectionMatrix();
+
+            renderer.setSize(width, height);
+            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+
+            fitModelToView();
+        });
+
+        // --- حلقة الرسم ---
+        function animate() {
+            requestAnimationFrame(animate);
+            controls.update();
+            renderer.render(scene, camera);
+        }
+        animate();
+    </script>
+</body>
+</html>
