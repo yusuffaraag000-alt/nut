@@ -1,158 +1,616 @@
-<!DOCTYPE html>
-<html lang="zh-CN">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>عرض نموذج OBJ مع MTL - خلفية سوداء متجاوبة</title>
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stargazing Posture | Avian Anatomy</title>
     <style>
+      :root {
+        --ink: #252b2d;
+        --muted: #727a7b;
+        --line: #e5e2dc;
+        --paper: #f7f6f2;
+        --panel: #fffefa;
+        --accent: #7b2928;
+        --accent-soft: #f3e9e5;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        width: 100%;
+        height: 100%;
+        font-family: Arial, Helvetica, sans-serif;
+        color: var(--ink);
+        background: var(--paper);
+      }
+      body {
+        overflow: hidden;
+      }
+      .page {
+        height: 100dvh;
+        min-height: 0;
+        display: grid;
+        grid-template-rows: 64px minmax(0, 1fr);
+      }
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0 34px;
+        background: var(--panel);
+        border-bottom: 1px solid var(--line);
+      }
+      .brand {
+        font-size: 13px;
+        font-weight: 700;
+        letter-spacing: 0.13em;
+      }
+      .brand span {
+        font-weight: 400;
+        color: var(--muted);
+        letter-spacing: 0.04em;
+        margin-left: 10px;
+      }
+      .section-name {
+        font-size: 12px;
+        color: var(--muted);
+      }
+      main {
+        min-height: 0;
+        min-width: 0;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) clamp(285px, 27vw, 370px);
+        gap: 0;
+      }
+      .viewer {
+        min-height: 0;
+      }
+      .panel {
+        min-width: 0;
+        min-height: 0;
+      }
+      .viewer {
+        position: relative;
+        min-width: 0;
+        min-height: 0;
+        background: #111719;
+      }
+      #canvas-container {
+        position: absolute;
+        inset: 0;
+      }
+      #canvas-container canvas {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      .viewer-label {
+        position: absolute;
+        left: 26px;
+        top: 23px;
+        color: #fff;
+        pointer-events: none;
+      }
+      .viewer-label small {
+        display: block;
+        color: #c0c8c7;
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        margin-bottom: 8px;
+      }
+      .viewer-label strong {
+        font-size: 19px;
+        font-weight: 500;
+        letter-spacing: 0.01em;
+      }
+      .controls {
+        position: absolute;
+        right: 22px;
+        top: 20px;
+        display: flex;
+        gap: 7px;
+      }
+      .controls button {
+        border: 1px solid rgba(255, 255, 255, 0.24);
+        background: rgba(12, 18, 19, 0.6);
+        color: #fff;
+        border-radius: 5px;
+        padding: 8px 11px;
+        font-size: 11px;
+        cursor: pointer;
+      }
+      .controls button:hover {
+        background: rgba(255, 255, 255, 0.14);
+      }
+      .viewer-hint {
+        position: absolute;
+        bottom: 18px;
+        left: 25px;
+        color: #bdc5c4;
+        font-size: 11px;
+      }
+      .panel {
+        background: var(--panel);
+        border-left: 1px solid var(--line);
+        padding: 32px 25px;
+        overflow: auto;
+      }
+      .kicker {
+        font-size: 10px;
+        letter-spacing: 0.16em;
+        color: var(--accent);
+        font-weight: 700;
+      }
+      h1 {
+        font-family: Georgia, serif;
+        font-size: 31px;
+        line-height: 1.1;
+        font-weight: 500;
+        margin: 12px 0 5px;
+        color: #262626;
+      }
+      .latin {
+        font-family: Georgia, serif;
+        font-style: italic;
+        color: var(--muted);
+        font-size: 17px;
+      }
+      .rule {
+        height: 1px;
+        background: var(--line);
+        margin: 24px 0;
+      }
+      h2 {
+        font-size: 10px;
+        letter-spacing: 0.14em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin: 0 0 12px;
+      }
+      p {
+        font-family: Georgia, serif;
+        font-size: 16px;
+        line-height: 1.55;
+        margin: 0;
+        color: #343838;
+      }
+      .cause {
+        margin-top: 22px;
+        padding: 15px 16px;
+        background: var(--accent-soft);
+        border-left: 3px solid var(--accent);
+      }
+      .cause strong {
+        display: block;
+        font-size: 10px;
+        letter-spacing: 0.12em;
+        color: var(--accent);
+        margin-bottom: 7px;
+      }
+      .cause p {
+        font-size: 15px;
+      }
+      .footer {
+        position: absolute;
+        bottom: 22px;
+        right: 25px;
+        left: 25px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        color: var(--muted);
+        font-size: 10px;
+      }
+      .panel-note {
+        font-size: 11px;
+        color: var(--muted);
+        line-height: 1.5;
+        margin-top: 23px;
+      }
+      .loader {
+        position: absolute;
+        inset: 0;
+        display: grid;
+        place-items: center;
+        background: #111719;
+        color: #fff;
+        z-index: 2;
+        transition: opacity 0.4s;
+      }
+      .loader.hide {
+        opacity: 0;
+        pointer-events: none;
+      }
+      .loader-inner {
+        text-align: center;
+        font-size: 11px;
+        letter-spacing: 0.12em;
+      }
+      .loader-inner span {
+        display: block;
+        color: #aab4b2;
+        font-size: 10px;
+        letter-spacing: 0;
+        margin-top: 8px;
+      }
+      @media (max-width: 900px) {
+        main {
+          grid-template-columns: minmax(0, 1fr) 300px;
+        }
+        .panel {
+          padding: 26px 20px;
+        }
+      }
+      @media (max-width: 700px) {
+        html,
         body {
-            margin: 0;
-            overflow: hidden;
-            background-color: #000000; /* خلفية سوداء */
+          height: auto;
+          min-height: 100%;
+          overflow: auto;
         }
-        #canvas-container {
-            width: 100vw;
-            height: 100vh;
-            display: block;
+        .page {
+          height: auto;
+          min-height: 100dvh;
+          grid-template-rows: 58px auto;
         }
+        header {
+          padding: 0 15px;
+        }
+        .section-name {
+          display: none;
+        }
+        main {
+          display: flex;
+          flex-direction: column;
+        }
+        .viewer {
+          height: clamp(390px, 62svh, 680px);
+          min-height: 390px;
+          flex: none;
+        }
+        .panel {
+          border-left: 0;
+          border-top: 1px solid var(--line);
+          padding: 25px 21px;
+          overflow: visible;
+        }
+        .footer {
+          position: static;
+          margin-top: 28px;
+        }
+        .viewer-label {
+          left: 17px;
+          top: 18px;
+        }
+        .controls {
+          right: 12px;
+          top: 12px;
+          gap: 5px;
+        }
+        .controls button {
+          padding: 7px 8px;
+          font-size: 10px;
+        }
+      }
+      @media (max-width: 420px) {
+        .brand {
+          font-size: 11px;
+        }
+        .brand span {
+          font-size: 10px;
+          margin-left: 5px;
+        }
+        .viewer {
+          height: 56svh;
+          min-height: 360px;
+        }
+        .viewer-label strong {
+          font-size: 16px;
+        }
+        .viewer-hint {
+          left: 14px;
+          bottom: 14px;
+          font-size: 10px;
+        }
+        .panel {
+          padding: 23px 17px;
+        }
+        h1 {
+          font-size: 28px;
+        }
+      }
+      @media (min-width: 1500px) {
+        header {
+          padding-inline: clamp(34px, 4vw, 72px);
+        }
+        .panel {
+          padding: clamp(32px, 3vw, 52px);
+        }
+      }
+      .viewer:fullscreen {
+        width: 100vw;
+        height: 100dvh;
+      }
+      .viewer:fullscreen #canvas-container {
+        inset: 0;
+      }
+      .viewer:fullscreen .viewer-label {
+        top: 30px;
+        left: 34px;
+      }
+      .viewer:fullscreen .controls {
+        top: 26px;
+        right: 30px;
+      }
     </style>
-</head>
-<body>
-    <div id="canvas-container"></div>
+  </head>
+  <body>
+    <div class="page">
+      <header>
+        <div class="brand">AVIAN ANATOMY <span>Clinical case study</span></div>
+        <div class="section-name">SECTION W</div>
+      </header>
+      <main>
+        <section class="viewer">
+          <div id="canvas-container"></div>
+          <div class="loader" id="loader">
+            <div class="loader-inner">
+              LOADING 3D MODEL<span id="load-message">Please wait…</span>
+            </div>
+          </div>
+          <div class="viewer-label">
+            <small>INTERACTIVE SKELETON</small>
+            <strong>Chicken · 3D View</strong>
+          </div>
+          <div class="controls">
+            <button id="reset">Reset view</button>
+            <button id="rotate">Auto rotate</button>
+            <button id="full">Fullscreen</button>
+          </div>
+          <div class="viewer-hint">Drag to rotate · Scroll to zoom</div>
+        </section>
+        <aside class="panel">
+          <div class="kicker">CLINICAL SIGN</div>
+          <h1>Stargazing Posture</h1>
+          <div class="latin">(Opisthotonos)</div>
+          <div class="rule"></div>
+          <h2>Description</h2>
+          <p>
+            Severe backward retraction of the head and neck, producing the
+            characteristic stargazing posture.
+          </p>
+          <div class="cause">
+            <strong>COMMON CAUSE</strong>
+            <p>Vitamin B1 deficiency <em>(Thiamine)</em>.</p>
+          </div>
+          <div class="panel-note">
+            Rotate the skeleton to examine its overall posture and the alignment
+            of the head, neck and vertebral column.
+          </div>
+          <div class="footer">
+            <span>VETERINARY PHARMACOLOGY</span><span>01 / 01</span>
+          </div>
+        </aside>
+      </main>
+    </div>
 
     <script type="importmap">
-        {
-            "imports": {
-                "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
-                "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
-            }
+      {
+        "imports": {
+          "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+          "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
         }
+      }
     </script>
-
     <script type="module">
-        import * as THREE from 'three';
-        import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
-        import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
-        import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+      import * as THREE from "three";
+      import { OBJLoader } from "three/addons/loaders/OBJLoader.js";
+      import { MTLLoader } from "three/addons/loaders/MTLLoader.js";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+      import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
 
-        // 1. المشهد الأساسي
-        const container = document.getElementById('canvas-container');
-        const scene = new THREE.Scene();
-        scene.background = new THREE.Color(0x000000); // خلفية سوداء
+      const host = document.getElementById("canvas-container");
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x111719);
 
-        // 2. الكاميرا
-        const camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.1, 1000);
-        camera.position.set(0, 0, 5);
+      const camera = new THREE.PerspectiveCamera(
+        40,
+        host.clientWidth / host.clientHeight,
+        0.01,
+        500,
+      );
+      camera.position.set(0, 0, 5);
 
-        // 3. المُصيّر
-        const renderer = new THREE.WebGLRenderer({ antialias: true });
-        renderer.setSize(container.clientWidth, container.clientHeight);
-        renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-        container.appendChild(renderer.domElement);
+      const renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(host.clientWidth, host.clientHeight);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.05;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+      renderer.useLegacyLights = false;
+      host.appendChild(renderer.domElement);
 
-        // 4. التحكم
-        const controls = new OrbitControls(camera, renderer.domElement);
-        controls.enableDamping = true;
-        controls.dampingFactor = 0.05;
+      // A soft studio environment gives bone surfaces natural, broad highlights.
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      const studio = new RoomEnvironment();
+      const studioEnv = pmrem.fromScene(studio, 0.04).texture;
+      scene.environment = studioEnv;
+      studio.dispose();
+      pmrem.dispose();
 
-        // 5. الإضاءة (ضرورية جدًا مع الخلفية السوداء)
-        scene.add(new THREE.AmbientLight(0xffffff, 0.7));
-        const dirLight1 = new THREE.DirectionalLight(0xffffff, 1.2);
-        dirLight1.position.set(5, 10, 7);
-        scene.add(dirLight1);
-        const dirLight2 = new THREE.DirectionalLight(0xffffff, 0.8);
-        dirLight2.position.set(-5, -5, -7);
-        scene.add(dirLight2);
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.minDistance = 0.5;
+      controls.maxDistance = 30;
 
-        // 6. تحميل النموذج gg.obj مع مواد gg.mtl
-        let model = null;
-        const objLoader = new OBJLoader();
-        const mtlLoader = new MTLLoader();
+      scene.add(new THREE.HemisphereLight(0xfff8eb, 0x343b3d, 1.15));
+      const key = new THREE.DirectionalLight(0xfff1d9, 2.6);
+      key.position.set(4, 7, 5);
+      key.castShadow = true;
+      key.shadow.mapSize.set(2048, 2048);
+      key.shadow.camera.near = 0.1;
+      key.shadow.camera.far = 35;
+      key.shadow.bias = -0.00015;
+      scene.add(key);
+      const fill = new THREE.DirectionalLight(0xc9e0e2, 1.05);
+      fill.position.set(-5, 2, -4);
+      scene.add(fill);
+      const rim = new THREE.DirectionalLight(0xffffff, 1.1);
+      rim.position.set(1, 4, -6);
+      scene.add(rim);
 
-        // تحميل ملف MTL أولاً، ثم تعيين المواد على OBJ
-        mtlLoader.load(
-            './gg.mtl',
-            (materials) => {
-                materials.preload();
-                objLoader.setMaterials(materials);
-                objLoader.load(
-                    './gg.obj',
-                    (object) => {
-                        model = object;
-                        scene.add(model);
-                        fitModelToView();
-                    },
-                    undefined,
-                    onLoadError
-                );
+      // Matte floor catches a soft contact shadow without adding visual clutter.
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(200, 200),
+        new THREE.ShadowMaterial({ color: 0x000000, opacity: 0.22 }),
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -1.9;
+      ground.receiveShadow = true;
+      scene.add(ground);
+
+      let model, homePosition, homeTarget;
+      function fit() {
+        if (!model) return;
+        const bounds = new THREE.Box3().setFromObject(model);
+        const size = bounds.getSize(new THREE.Vector3());
+        const center = bounds.getCenter(new THREE.Vector3());
+        model.position.sub(center);
+        const max = Math.max(size.x, size.y, size.z);
+        const distance =
+          (max / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)))) *
+          1.45;
+        camera.position.set(distance * 0.12, distance * 0.12, distance);
+        camera.near = Math.max(0.01, distance / 100);
+        camera.far = distance * 100;
+        camera.updateProjectionMatrix();
+        controls.target.set(0, 0, 0);
+        controls.minDistance = distance * 0.3;
+        controls.maxDistance = distance * 3;
+        controls.update();
+        homePosition = camera.position.clone();
+        homeTarget = controls.target.clone();
+      }
+      function loaded(message) {
+        document.getElementById("load-message").textContent = message;
+        document.getElementById("loader").classList.add("hide");
+      }
+      function failed() {
+        document.getElementById("load-message").textContent =
+          "Could not load gg.obj / gg.mtl. Keep both files beside this HTML file.";
+      }
+      const mtl = new MTLLoader();
+      mtl.load(
+        "./gg.mtl",
+        (materials) => {
+          materials.preload();
+          const obj = new OBJLoader();
+          obj.setMaterials(materials);
+          obj.load(
+            "./gg.obj",
+            (object) => {
+              model = object;
+              model.traverse((o) => {
+                if (!o.isMesh) return;
+                o.castShadow = true;
+                o.receiveShadow = true;
+                const mats = Array.isArray(o.material)
+                  ? o.material
+                  : [o.material];
+                const upgraded = mats.map((old) => {
+                  if (!old) return old;
+                  // Keep supplied MTL maps; upgrade the lighting response to PBR.
+                  const mat = new THREE.MeshStandardMaterial({
+                    name: old.name,
+                    color: old.color
+                      ? old.color.clone()
+                      : new THREE.Color(0xd8c8a8),
+                    map: old.map || null,
+                    alphaMap: old.alphaMap || null,
+                    aoMap: old.aoMap || null,
+                    bumpMap: old.bumpMap || null,
+                    bumpScale: old.bumpScale ?? 1,
+                    normalMap: old.normalMap || null,
+                    normalScale: old.normalScale
+                      ? old.normalScale.clone()
+                      : new THREE.Vector2(1, 1),
+                    roughnessMap: old.roughnessMap || null,
+                    metalnessMap: old.metalnessMap || null,
+                    emissiveMap: old.emissiveMap || null,
+                    transparent: old.transparent || false,
+                    opacity: old.opacity ?? 1,
+                    side: THREE.DoubleSide,
+                    roughness: 0.78,
+                    metalness: 0.02,
+                  });
+                  if (mat.map) mat.map.colorSpace = THREE.SRGBColorSpace;
+                  if (old.specular) mat.color.lerp(old.color || mat.color, 0);
+                  mat.envMapIntensity = 0.72;
+                  return mat;
+                });
+                o.material = Array.isArray(o.material) ? upgraded : upgraded[0];
+              });
+              scene.add(model);
+              fit();
+              loaded("Model ready");
             },
             undefined,
-            onLoadError
-        );
+            failed,
+          );
+        },
+        undefined,
+        failed,
+      );
 
-        function onLoadError(error) {
-            console.error('فشل تحميل النموذج أو المواد:', error);
-            // نموذج بديل للتأكد من صحة المشهد
-            const box = new THREE.Mesh(
-                new THREE.BoxGeometry(1, 1, 1),
-                new THREE.MeshStandardMaterial({ color: 0x00aaff })
-            );
-            model = box;
-            scene.add(model);
-            fitModelToView();
+      document.getElementById("reset").onclick = () => {
+        if (homePosition) {
+          camera.position.copy(homePosition);
+          controls.target.copy(homeTarget);
+          controls.update();
         }
-
-        // --- الوظيفة الأساسية: تكييف النموذج مع الشاشة ---
-        function fitModelToView() {
-            if (!model) return;
-
-            const box = new THREE.Box3().setFromObject(model);
-            const size = box.getSize(new THREE.Vector3());
-            const center = box.getCenter(new THREE.Vector3());
-
-            // نقل النموذج إلى مركز نقطة الأصل
-            model.position.sub(center);
-
-            // نسبة العرض إلى الارتفاع للشاشة
-            const windowAspect = container.clientWidth / container.clientHeight;
-            const modelAspect = size.x / size.y;
-
-            // حساب معامل التكبير
-            let scaleFactor;
-            if (windowAspect > modelAspect) {
-                scaleFactor = size.y > 0 ? 1.5 / size.y : 1;
-            } else {
-                scaleFactor = size.x > 0 ? 1.5 / size.x : 1;
-            }
-
-            model.scale.setScalar(scaleFactor);
-
-            camera.position.set(0, 0, 3);
-            controls.target.set(0, 0, 0);
-            controls.update();
-        }
-
-        // --- الاستماع لتغيير حجم النافذة ---
-        window.addEventListener('resize', () => {
-            const width = container.clientWidth;
-            const height = container.clientHeight;
-
-            camera.aspect = width / height;
-            camera.updateProjectionMatrix();
-
-            renderer.setSize(width, height);
-            renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
-
-            fitModelToView();
-        });
-
-        // --- حلقة الرسم ---
-        function animate() {
-            requestAnimationFrame(animate);
-            controls.update();
-            renderer.render(scene, camera);
-        }
-        animate();
+        controls.autoRotate = false;
+        document.getElementById("rotate").textContent = "Auto rotate";
+      };
+      document.getElementById("rotate").onclick = (e) => {
+        controls.autoRotate = !controls.autoRotate;
+        e.currentTarget.textContent = controls.autoRotate
+          ? "Stop rotation"
+          : "Auto rotate";
+      };
+      document.getElementById("full").onclick = async () => {
+        try {
+          if (!document.fullscreenElement)
+            await document.querySelector(".viewer").requestFullscreen();
+          else await document.exitFullscreen();
+        } catch (e) {}
+        setTimeout(resize, 150);
+      };
+      function resize() {
+        const w = Math.max(1, host.clientWidth),
+          h = Math.max(1, host.clientHeight);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h, false);
+      }
+      const resizeObserver = new ResizeObserver(resize);
+      resizeObserver.observe(host);
+      window.addEventListener("resize", resize);
+      document.addEventListener("fullscreenchange", () =>
+        setTimeout(resize, 100),
+      );
+      function animate() {
+        requestAnimationFrame(animate);
+        controls.update();
+        renderer.render(scene, camera);
+      }
+      animate();
     </script>
-</body>
+  </body>
 </html>
